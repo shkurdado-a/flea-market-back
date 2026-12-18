@@ -3,12 +3,12 @@ FROM dunglas/frankenphp:1-php8.5
 ARG UID=1000
 ARG GID=1000
 
-# Системные утилиты: unzip и git нужны Composer для распаковки и установки пакетов
+# System utilities: Composer needs unzip and git to download and install packages
 RUN apt-get update \
     && apt-get install -y --no-install-recommends unzip git \
     && rm -rf /var/lib/apt/lists/*
 
-# Расширения PHP: install-php-extensions уже есть в образе
+# PHP extensions: install-php-extensions ships with the image
 RUN install-php-extensions \
     pdo_pgsql \
     redis \
@@ -20,11 +20,11 @@ RUN install-php-extensions \
     bcmath \
     opcache
 
-# Composer из официального образа
+# Composer from the official image
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# Пользователь с твоими UID/GID, чтобы файлы в папке проекта не принадлежали root.
-# setcap разрешает слушать порт 80 без root.
+# A user with the host UID/GID, so project files are not owned by root.
+# setcap lets FrankenPHP listen on port 80 without root.
 RUN groupadd -g ${GID} app \
     && useradd -u ${UID} -g ${GID} -m app \
     && setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \

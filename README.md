@@ -1,18 +1,18 @@
-# Барахолка — бэкенд
+# Flea Market — Backend
 
-API доски объявлений на Laravel. Фронтенд — отдельное SPA на Vue, которое ходит в этот API и авторизуется через cookie-сессию.
+A classifieds board API built with Laravel. The frontend is a separate Vue SPA that talks to this API and authenticates with a cookie session.
 
-## Стек
+## Stack
 
 - PHP 8.5, Laravel 13, FrankenPHP
-- PostgreSQL 19, Redis 8 (сессии, кэш, очереди)
-- Laravel Fortify (вход и выход) и Sanctum в режиме SPA
-- Scramble — спецификация OpenAPI генерируется из кода
-- Pest — тесты, Pint — стиль кода
+- PostgreSQL 19, Redis 8 (sessions, cache, queues)
+- Laravel Fortify (login and logout) and Sanctum in SPA mode
+- Scramble — the OpenAPI specification is generated from code
+- Pest for tests, Pint for code style
 
-## Запуск
+## Getting started
 
-Нужны только Docker и Docker Compose: PHP и Composer работают внутри контейнера.
+You only need Docker and Docker Compose: PHP and Composer run inside the container.
 
 ```bash
 cp .env.example .env
@@ -22,84 +22,90 @@ docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate
 ```
 
-В `.env` стоит заменить `DB_PASSWORD`. Если ваш пользователь в системе не `1000:1000`, поправьте там же `UID` и `GID` до сборки — от них зависит, кому принадлежат файлы проекта.
+Change `DB_PASSWORD` in `.env`. If your host user is not `1000:1000`, also set `UID` and `GID` there before building — they decide who owns the project files.
 
-После запуска:
+Once it is running:
 
-| Что | Адрес |
+| What | Address |
 |---|---|
 | API | http://localhost:8000/api/v1 |
-| Документация API | http://localhost:8000/docs/api |
-| Спецификация OpenAPI (JSON) | http://localhost:8000/docs/api.json |
-| PostgreSQL для IDE | `localhost:5433` |
+| API documentation | http://localhost:8000/docs/api |
+| OpenAPI specification (JSON) | http://localhost:8000/docs/api.json |
+| PostgreSQL for an IDE | `localhost:5433` |
 
-## Авторизация
+## Authentication
 
-Sanctum работает в режиме SPA: токенов нет, пользователь опознаётся по cookie-сессии.
+Sanctum runs in SPA mode: there are no tokens, the user is identified by a cookie session.
 
-1. Фронт запрашивает `GET /sanctum/csrf-cookie` и получает cookie `XSRF-TOKEN`.
-2. Каждый изменяющий запрос несёт заголовок `X-XSRF-TOKEN` со значением этой cookie и отправляется с `credentials: include`.
-3. После входа или регистрации сессия живёт в cookie, отдельный токен хранить не нужно.
+1. The frontend requests `GET /sanctum/csrf-cookie` and receives the `XSRF-TOKEN` cookie.
+2. Every state-changing request carries the `X-XSRF-TOKEN` header with that cookie's value and is sent with `credentials: include`.
+3. After login or registration the session lives in the cookie; there is no separate token to store.
 
-Адрес фронта задаётся в `.env`: `FRONTEND_URL` (CORS) и `SANCTUM_STATEFUL_DOMAINS` (кому разрешена сессия).
+The frontend address is set in `.env`: `FRONTEND_URL` (CORS) and `SANCTUM_STATEFUL_DOMAINS` (who may use the session).
 
-| Метод | Путь | Что делает | Ответ |
+| Method | Path | Purpose | Response |
 |---|---|---|---|
-| POST | `/api/v1/register` | Регистрация, сразу вход | 201, пользователь |
-| POST | `/api/v1/login` | Вход | 200, пользователь |
-| POST | `/api/v1/logout` | Выход | 204 |
-| GET | `/api/v1/me` | Текущий пользователь | 200, пользователь |
-| PUT | `/api/v1/profile` | Имя и почта для входа | 200, пользователь |
-| PUT | `/api/v1/profile/password` | Смена пароля | 204 |
+| POST | `/api/v1/register` | Register and log in | 201, user |
+| POST | `/api/v1/login` | Log in | 200, user |
+| POST | `/api/v1/logout` | Log out | 204 |
+| GET | `/api/v1/me` | Current user | 200, user |
+| PUT | `/api/v1/profile` | Name and login email | 200, user |
+| PUT | `/api/v1/profile/password` | Change password | 204 |
 
-Вход и выход обслуживает Fortify, остальное — контроллеры приложения. Точные схемы запросов и ответов — в документации API.
+Fortify serves login and logout; application controllers serve the rest. The exact request and response schemas are in the API documentation.
 
-## Разработка
+## Development
 
 ```bash
-# тесты
+# tests
 docker compose exec app php artisan test --compact
 
-# один файл
+# a single file
 docker compose exec app php artisan test --compact --filter=RegisterTest
 
-# стиль кода в изменённых файлах
+# code style in changed files
 docker compose exec app vendor/bin/pint --dirty
 
-# проверка спецификации OpenAPI
+# OpenAPI specification check
 docker compose exec app php artisan scramble:analyze --fail-on-unknown
 ```
 
-Тесты идут на SQLite в памяти и рабочую базу не трогают.
+Tests run on in-memory SQLite and never touch the development database.
 
-## Структура
+Everything in the repository is written in English, except translation files in `lang/`. A pre-commit hook enforces this; enable it once after cloning:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+## Structure
 
 ```
 app/
-  Actions/       одна операция — один класс: создание пользователя, смена пароля
+  Actions/       one operation per class: creating a user, changing a password
   Http/
-    Controllers/ тонкие контроллеры: FormRequest → Action → Resource
-    Requests/    правила валидации
-    Resources/   форма ответов API
-    Responses/   ответы для маршрутов Fortify
-  OpenApi/       то, что Scramble не может вывести из кода Fortify
+    Controllers/ thin controllers: FormRequest → Action → Resource
+    Requests/    validation rules
+    Resources/   shape of API responses
+    Responses/   responses for Fortify routes
+  OpenApi/       what Scramble cannot infer from Fortify's code
 routes/
-  api.php        маршруты под /api/v1, требуют авторизации
-  auth.php       регистрация: работает с сессией, как вход и выход
-tests/Feature/   по тесту на каждый сценарий каждого маршрута
+  api.php        routes under /api/v1 that require authentication
+  auth.php       registration: works with the session, like login and logout
+tests/Feature/   one test per scenario of every route
 ```
 
 ## Roadmap
 
-Готово: регистрация, вход, выход, профиль, смена пароля.
+Done: registration, login, logout, profile, password change.
 
-Дальше в MVP:
+Next in the MVP:
 
-- контакты пользователя и их видимость;
-- категории из сидера;
-- объявления: создание, изменение, архив, «продано»;
-- фото: от 1 до 5, проверка типа по содержимому, очистка EXIF;
-- лента с пагинацией, фильтром по категории и поиском;
-- права доступа через Policies.
+- user contacts and their visibility;
+- categories from a seeder;
+- listings: create, edit, archive, mark as sold;
+- photos: 1 to 5 per listing, type check by content, EXIF stripping;
+- feed with pagination, category filter and search;
+- access control through Policies.
 
-После MVP: модерация и роли, подтверждение почты и сброс пароля, passkeys, уведомления, избранное, S3 и CDN, поиск через поисковый движок, CI/CD.
+After the MVP: moderation and roles, email verification and password reset, passkeys, notifications, favourites, S3 and CDN, a search engine, CI/CD.

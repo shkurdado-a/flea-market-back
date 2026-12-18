@@ -8,7 +8,7 @@ services:
         ports:
             - "8000:80"
         environment:
-            SERVER_NAME: ":80"          # без домена: Caddy не выпускает HTTPS-сертификат локально
+            SERVER_NAME: ":80"          # no domain: Caddy does not issue an HTTPS certificate locally
         volumes:
             - .:/app
             - caddy_data:/data
@@ -27,7 +27,7 @@ services:
             POSTGRES_USER: ${DB_USERNAME}
             POSTGRES_PASSWORD: ${DB_PASSWORD}
         ports:
-            - "5433:5432"               # чтобы подключаться к базе из IDE
+            - "5433:5432"               # lets an IDE connect to the database
         volumes:
             - pgdata:/var/lib/postgresql
         healthcheck:

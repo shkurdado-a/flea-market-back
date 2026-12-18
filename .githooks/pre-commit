@@ -1,0 +1,21 @@
+#!/bin/sh
+#
+# Rejects a commit when any tracked or staged file contains Cyrillic text.
+# Everything published in the repository must be in English.
+#
+# Run it by hand at any time: .githooks/pre-commit
+# Enable it after cloning:    git config core.hooksPath .githooks
+
+# Paths that may contain Cyrillic text: translation files and other content.
+set -- ':(exclude)lang/'
+
+# Cyrillic letters (U+0400 to U+04FF) are the UTF-8 byte pairs D0 80 to D3 BF.
+cyrillic=$(printf '[\320-\323][\200-\277]')
+
+matches=$(LC_ALL=C git grep --cached -I -n -e "$cyrillic" -- . "$@")
+
+if [ -n "$matches" ]; then
+    echo "Commit rejected: Cyrillic text found. The repository must be in English." >&2
+    echo "$matches" >&2
+    exit 1
+fi
