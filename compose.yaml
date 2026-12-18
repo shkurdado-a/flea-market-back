@@ -1,0 +1,53 @@
+services:
+    app:
+        build:
+            context: .
+            args:
+                UID: ${UID:-1000}
+                GID: ${GID:-1000}
+        ports:
+            - "8000:80"
+        environment:
+            SERVER_NAME: ":80"          # без домена: Caddy не выпускает HTTPS-сертификат локально
+        volumes:
+            - .:/app
+            - caddy_data:/data
+            - caddy_config:/config
+        depends_on:
+            db:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        tty: true
+
+    db:
+        image: postgres:19-alpine
+        environment:
+            POSTGRES_DB: ${DB_DATABASE}
+            POSTGRES_USER: ${DB_USERNAME}
+            POSTGRES_PASSWORD: ${DB_PASSWORD}
+        ports:
+            - "5433:5432"               # чтобы подключаться к базе из IDE
+        volumes:
+            - pgdata:/var/lib/postgresql
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+            interval: 5s
+            timeout: 3s
+            retries: 10
+
+    redis:
+        image: redis:8-alpine
+        volumes:
+            - redisdata:/data
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 5s
+            timeout: 3s
+            retries: 10
+
+volumes:
+    pgdata:
+    redisdata:
+    caddy_data:
+    caddy_config:
