@@ -1,5 +1,29 @@
 .git
+.githooks
+.idea
+.claude
+.mcp.json
+boost.json
+docs
+tests
+phpunit.xml
+.phpunit.result.cache
+
 node_modules
 vendor
-storage/logs
+
+# Environment files never go into an image
 .env
+.env.*
+
+# Local framework caches: they reference dev packages missing from the prod image
+bootstrap/cache/*.php
+storage/framework/views/*.php
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/logs/*
+!storage/**/.gitignore
+
+public/hot
+public/build
+public/storage
