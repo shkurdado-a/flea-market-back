@@ -6,6 +6,11 @@ FROM dunglas/frankenphp:1-php8.5 AS base
 ARG UID=1000
 ARG GID=1000
 
+# Security updates published after the base image was built
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
 # PHP extensions: install-php-extensions ships with the image
 RUN install-php-extensions \
     pdo_pgsql \
