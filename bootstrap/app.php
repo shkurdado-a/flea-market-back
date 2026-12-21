@@ -24,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
         // The app is only reachable through the reverse proxy, never directly.
         $middleware->trustProxies(at: '*');
+        // API only: there is no login page to send guests to.
+        $middleware->redirectGuestsTo(null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
